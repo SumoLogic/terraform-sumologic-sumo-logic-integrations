@@ -14,5 +14,9 @@ terraform {
       source  = "hashicorp/random"
       version = ">= 3.1.0"
     }
+    time = {
+      source  = "hashicorp/time"
+      version = ">= 0.11.1"
+    }
   }
 }

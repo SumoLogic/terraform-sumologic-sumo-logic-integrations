@@ -117,7 +117,7 @@ resource "aws_kinesis_firehose_delivery_stream" "logs_delivery_stream" {
 
   http_endpoint_configuration {
     role_arn           = aws_iam_role.firehose_role.arn
-    url                = sumologic_http_source.source.url
+    url                = sumologic_kinesis_log_source.source.url
     name               = "sumologic-logs-endpoint-${random_string.aws_random.id}"
     buffering_size     = 4
     buffering_interval = 60
@@ -165,13 +165,40 @@ resource "sumologic_collector" "collector" {
   timezone    = "UTC"
 }
 
-resource "sumologic_http_source" "source" {
+resource "sumologic_kinesis_log_source" "source" {
+  # The role and its policy must exist before Sumo Logic can read the bucket (S3 auto replay).
+  depends_on = [
+    aws_iam_role_policy_attachment.sumologic_replay_policy_attach,
+    time_sleep.wait_for_iam_role
+  ]
+
   category     = var.source_details.source_category
   collector_id = var.create_collector ? sumologic_collector.collector["collector"].id : var.source_details.collector_id
   content_type = "KinesisLog"
   description  = var.source_details.description
   fields       = var.source_details.fields
   name         = var.source_details.source_name
+
+  # S3 auto replay: Sumo Logic reads the logs that Kinesis Data Firehose failed to deliver from the bucket.
+  # This module does not set error_output_prefix on the delivery stream, so Firehose writes the failed logs under
+  # http-endpoint-failed/ at the root of the bucket, which is the path Sumo Logic requires.
+  dynamic "authentication" {
+    for_each = var.enable_s3_auto_replay ? ["authentication"] : []
+    content {
+      type     = "AWSRoleBasedAuthentication"
+      role_arn = local.replay_iam_role_arn
+    }
+  }
+
+  dynamic "path" {
+    for_each = var.enable_s3_auto_replay ? ["path"] : []
+    content {
+      type            = "KinesisLogPath"
+      bucket_name     = local.bucket_name
+      path_expression = "http-endpoint-failed/*"
+      scan_interval   = var.scan_interval
+    }
+  }
 }
 
 
