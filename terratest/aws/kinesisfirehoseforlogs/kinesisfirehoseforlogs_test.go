@@ -38,13 +38,14 @@ func TestWithDefaultValues(t *testing.T) {
 	vars := map[string]interface{}{
 		"create_collector":              true,
 		"auto_enable_logs_subscription": "Both",
+		"sumologic_organization_id": common.SumologicOrganizationId,
 	}
 
 	options, count := SetUpTest(t, vars, aws_region)
 
 	// Assert count of Expected resources.
 	test_structure.RunTestStage(t, "AssertCount", func() {
-		common.AssertResourceCounts(t, count, 19, 0, 0)
+		common.AssertResourceCounts(t, count, 35, 0, 0)
 	})
 
 	assertResource := common.GetAssertResource(t, options.EnvVars)
@@ -80,6 +81,7 @@ func TestWithExistingValues(t *testing.T) {
 			"force_destroy_bucket": true,
 		},
 		"create_collector":          false,
+		"sumologic_organization_id": common.SumologicOrganizationId,
 		"source_details": map[string]interface{}{
 			"source_name":     "Test Source For Logs One",
 			"source_category": "My/Test/cvategory",
@@ -104,7 +106,7 @@ func TestWithExistingValues(t *testing.T) {
 
 	// Assert count of Expected resources.
 	test_structure.RunTestStage(t, "AssertCount", func() {
-		common.AssertResourceCounts(t, count, 16, 0, 0)
+		common.AssertResourceCounts(t, count, 27, 0, 0)
 	})
 
 	assertResource := common.GetAssertResource(t, options.EnvVars)
@@ -135,6 +137,7 @@ func TestUpdates(t *testing.T) {
 	aws_region := "us-east-2"
 	vars := map[string]interface{}{
 		"create_collector": true,
+		"sumologic_organization_id": common.SumologicOrganizationId,
 		"collector_details": map[string]interface{}{
 			"collector_name": "Test Updates",
 			"description":    "This collector is created for testing elb terraform module.",
@@ -149,11 +152,12 @@ func TestUpdates(t *testing.T) {
 
 	// Assert count of Expected resources.
 	test_structure.RunTestStage(t, "AssertCount", func() {
-		common.AssertResourceCounts(t, count, 19, 0, 0)
+		common.AssertResourceCounts(t, count, 35, 0, 0)
 	})
 
 	vars = map[string]interface{}{
 		"create_collector": true,
+		"sumologic_organization_id": common.SumologicOrganizationId,
 		"collector_details": map[string]interface{}{
 			"collector_name": "Test Updates Again",
 			"description":    "This collector is created for testing elb terraform module.",
@@ -167,12 +171,13 @@ func TestUpdates(t *testing.T) {
 	count = UpdateTerraform(t, vars, options)
 
 	test_structure.RunTestStage(t, "UpdateFirst", func() {
-		common.AssertResourceCounts(t, count, 0, 1, 1)
+		common.AssertResourceCounts(t, count, 0, 1, 5)
 	})
 
 	vars = map[string]interface{}{
 		"create_collector":              false,
 		"auto_enable_logs_subscription": "None",
+		"sumologic_organization_id": common.SumologicOrganizationId,
 		"source_details": map[string]interface{}{
 			"source_name":     "Test Source For Logs Two",
 			"source_category": "My/Test/cvategory",
@@ -191,6 +196,6 @@ func TestUpdates(t *testing.T) {
 	count = UpdateTerraform(t, vars, options)
 
 	test_structure.RunTestStage(t, "UpdateFirst", func() {
-		common.AssertResourceCounts(t, count, 1, 5, 2)
+		common.AssertResourceCounts(t, count, 1, 13, 2)
 	})
 }
