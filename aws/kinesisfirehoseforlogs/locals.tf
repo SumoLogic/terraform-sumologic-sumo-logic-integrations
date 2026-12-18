@@ -4,6 +4,18 @@ locals {
 
   aws_region = data.aws_region.current.region
 
+  # Sumo Logic AWS account ids, by AWS partition. Sumo Logic assumes the IAM role from this account for S3 auto replay.
+  sumo_account_ids = {
+    aws        = "926226587429" # Commercial AWS account
+    aws-us-gov = "926226587429" # GovCloud account
+    aws-cn     = "926226587429" # China account
+    aws-eusc   = "052162193518" # EU Sovereign account
+  }
+
+  # S3 auto replay: the role is created by this module unless an existing one is provided.
+  create_replay_iam_role = var.enable_s3_auto_replay && var.iam_details.create_iam_role
+  replay_iam_role_arn    = var.enable_s3_auto_replay ? (var.iam_details.create_iam_role ? aws_iam_role.sumologic_replay_role["sumologic_replay_role"].arn : var.iam_details.iam_role_arn) : null
+
   # create bucket if flag is set to true.
   create_bucket = var.create_bucket
 

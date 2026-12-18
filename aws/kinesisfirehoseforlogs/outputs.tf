@@ -25,8 +25,12 @@ output "aws_cloudwatch_log_stream" {
 }
 
 output "aws_iam_role" {
-  value       = tomap({ "logs_role" = aws_iam_role.logs_role, "firehose_role" = aws_iam_role.firehose_role })
-  description = "AWS IAM role with permission to setup kinesis firehose logs."
+  value = merge(
+    { "logs_role" = aws_iam_role.logs_role, "firehose_role" = aws_iam_role.firehose_role },
+    # The role that Sumo Logic assumes to read the failed logs (S3 auto replay), when this module creates it.
+    local.create_replay_iam_role ? { "replay_role" = aws_iam_role.sumologic_replay_role["sumologic_replay_role"] } : {}
+  )
+  description = "AWS IAM roles created by this module: the roles to setup kinesis firehose logs and, when S3 auto replay is enabled with create_iam_role, the role that Sumo Logic assumes to read the failed logs."
 }
 
 output "sumologic_collector" {
@@ -35,7 +39,7 @@ output "sumologic_collector" {
 }
 
 output "sumologic_source" {
-  value       = sumologic_http_source.source
+  value       = sumologic_kinesis_log_source.source
   description = "Sumo Logic AWS Kinesis Firehose for Logs source."
 }
 
